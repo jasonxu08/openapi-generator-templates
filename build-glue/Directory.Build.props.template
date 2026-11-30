@@ -14,7 +14,7 @@
 <Project>
   <PropertyGroup>
     <DnvApiClientName>__CLIENT_NAME__</DnvApiClientName>
-    <DnvOpenApiVersion Condition="'$(DnvOpenApiVersion)' == ''">1.0.0</DnvOpenApiVersion>
+    <DnvOpenApiVersion Condition="'$(DnvOpenApiVersion)' == ''">1.0.1</DnvOpenApiVersion>
   </PropertyGroup>
 
   <ItemGroup>
