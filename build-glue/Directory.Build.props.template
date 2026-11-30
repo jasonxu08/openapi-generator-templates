@@ -1,0 +1,34 @@
+<!--
+  Build glue for a client generated with the STOCK-plus-few-templates setup of this repository.
+  The generation script copies this file next to the generated solution as <output>/Directory.Build.props and replaces the client-name token below with the value of the generator option clientName. MSBuild applies it to the generated client project,
+  so neither the templates nor the generated csproj have to know about the libraries.
+
+  DNV.OpenApi.ClientRuntime  runtime library: HttpOperationException handler (C09), BaseAddress path handler (C05), DateOnly fix (C13)
+  DNV.OpenApi.SourceGen      analyzer: client facade + Add<Client>() (C01), second model constructor (C12)
+  Newtonsoft.Json            only for the [Newtonsoft.Json.JsonConverter] attribute that modelEnum.mustache still writes (C14);
+                             pinned to a patched version instead of the 10.x that Microsoft.Rest.ClientRuntime used to bring in.
+                             Delete the item together with the C14 part of modelEnum.mustache once no consumer needs it.
+
+  Set DnvOpenApiSourceRoot (a folder that contains ClientRuntime and SourceGen) to build against the library sources instead of the NuGet packages.
+-->
+<Project>
+  <PropertyGroup>
+    <DnvApiClientName>__CLIENT_NAME__</DnvApiClientName>
+    <DnvOpenApiVersion Condition="'$(DnvOpenApiVersion)' == ''">1.0.0</DnvOpenApiVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <CompilerVisibleProperty Include="DnvApiClientName" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(DnvOpenApiSourceRoot)' != ''">
+    <ProjectReference Include="$(DnvOpenApiSourceRoot)\ClientRuntime\DNV.OpenApi.ClientRuntime.csproj" />
+    <ProjectReference Include="$(DnvOpenApiSourceRoot)\SourceGen\DNV.OpenApi.SourceGen.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(DnvOpenApiSourceRoot)' == ''">
+    <PackageReference Include="DNV.OpenApi.ClientRuntime" Version="$(DnvOpenApiVersion)" />
+    <PackageReference Include="DNV.OpenApi.SourceGen" Version="$(DnvOpenApiVersion)" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

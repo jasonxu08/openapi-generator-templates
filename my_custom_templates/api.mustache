@@ -31,11 +31,8 @@ using {{packageName}}.{{modelPackage}};
 {{^netStandard}}
 using System.Diagnostics.CodeAnalysis;
 {{/netStandard}}
-using {{packageName}}.{{package}};
-// DNV customization: Todo: Microsoft.Rest will be removed
-using Microsoft.Rest;
 
-namespace {{packageName}}.{{package}}
+namespace {{packageName}}.{{apiPackage}}
 {
     {{#operations}}
     /// <summary>
@@ -173,14 +170,6 @@ namespace {{packageName}}.{{package}}
         {{/operation}}
         {{/lambda.trimTrailingWithNewLine}}
     }
-    
-    {{/operations}}
-}
-
-// DNV customization: Separate interfaces for implementation
-namespace {{packageName}}
-{
-    {{#operations}}
 
     /// <summary>
     /// Represents a collection of functions to interact with the API endpoints
@@ -414,9 +403,7 @@ namespace {{packageName}}
                     uriBuilderLocalVar.Host = HttpClient.BaseAddress{{nrt!}}.Host;
                     uriBuilderLocalVar.Port = HttpClient.BaseAddress.Port;
                     uriBuilderLocalVar.Scheme = HttpClient.BaseAddress.Scheme;
-                    uriBuilderLocalVar.Path = HttpClient.BaseAddress.AbsolutePath == "/"
-                        ? "{{{path}}}"
-                        : string.Concat(HttpClient.BaseAddress.AbsolutePath, "{{{path}}}");
+                    uriBuilderLocalVar.Path = ClientUtils.CONTEXT_PATH + "{{{path}}}";
                     {{/servers}}
                     {{#servers}}
                     {{#-first}}
@@ -681,29 +668,9 @@ namespace {{packageName}}
 
                     DateTime requestedAtLocalVar = DateTime.UtcNow;
 
-                    // DNV customization: Save request and response
-                    // Only capture/rewrap non-multipart bodies; a multipart body must keep its boundary framing and file parts
-                    string requestContentLocalVar = string.Empty;
-                    if (httpRequestMessageLocalVar.Content != null && httpRequestMessageLocalVar.Content is not MultipartContent)
-                    {
-                        requestContentLocalVar = await httpRequestMessageLocalVar.Content.ReadAsStringAsync().ConfigureAwait(false);
-                        httpRequestMessageLocalVar.Content = new StringContent(requestContentLocalVar, System.Text.Encoding.UTF8, "application/json");
-                    }
                     using (HttpResponseMessage httpResponseMessageLocalVar = await HttpClient.SendAsync(httpRequestMessageLocalVar, cancellationToken).ConfigureAwait(false))
                     {
-                        string responseContentLocalVar = string.Empty;
-                        if (httpResponseMessageLocalVar.Content != null) {
-                            responseContentLocalVar = await httpResponseMessageLocalVar.Content.ReadAsStringAsync({{#net60OrLater}}cancellationToken{{/net60OrLater}}).ConfigureAwait(false);
-                        }
-                        // DNV customization: Throw HttpOperationException for non-successful responses
-                        if (!httpResponseMessageLocalVar.IsSuccessStatusCode)
-                        {
-                            throw new HttpOperationException(string.Format("Operation returned an invalid status code '{0}'", httpResponseMessageLocalVar.StatusCode))
-                            {
-                                Request = new HttpRequestMessageWrapper(httpRequestMessageLocalVar, requestContentLocalVar),
-                                Response = new HttpResponseMessageWrapper(httpResponseMessageLocalVar, responseContentLocalVar)
-                            };
-                        }
+                        string responseContentLocalVar = await httpResponseMessageLocalVar.Content.ReadAsStringAsync({{#net60OrLater}}cancellationToken{{/net60OrLater}}).ConfigureAwait(false);
 
                         ILogger<{{#vendorExtensions.x-duplicates}}{{.}}.{{/vendorExtensions.x-duplicates}}{{operationId}}ApiResponse> apiResponseLoggerLocalVar = LoggerFactory.CreateLogger<{{#vendorExtensions.x-duplicates}}{{.}}.{{/vendorExtensions.x-duplicates}}{{operationId}}ApiResponse>();
 
