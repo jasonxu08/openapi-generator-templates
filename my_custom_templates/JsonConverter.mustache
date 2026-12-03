@@ -538,6 +538,7 @@
             {{^isMap}}
             {{^isNumeric}}
             {{#isInnerEnum}}
+            {{! DNV customization: guard optional inner-enum (e.g. SortDirection) with Option.IsSet; stock reads Option.Value unconditionally and throws InvalidOperationException when unset }}
             {{#required}}
             {{#isNullable}}
             var {{#lambda.camelcase_sanitize_param}}{{name}}{{/lambda.camelcase_sanitize_param}}RawValue = {{classname}}.{{{datatypeWithEnum}}}ToJsonValue({{#lambda.camelcase_sanitize_param}}{{classname}}{{/lambda.camelcase_sanitize_param}}.{{name}}{{nrt!}}.Value);
